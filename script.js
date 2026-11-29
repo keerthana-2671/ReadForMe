@@ -11,7 +11,68 @@ const stopButton = document.getElementById("stopButton");
 
 // TEXT TO SPEECH
 
+
 function speak(text) {
+
+    if (!("speechSynthesis" in window)) {
+
+        status.textContent =
+            "Voice output is not supported.";
+
+        return;
+    }
+
+    if (!text.trim()) {
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const speech =
+        new SpeechSynthesisUtterance(text);
+
+    const voices =
+        window.speechSynthesis.getVoices();
+
+    const englishVoice =
+        voices.find(v => v.lang === "en-IN") ||
+        voices.find(v => v.lang === "en-US") ||
+        voices.find(v => v.lang.startsWith("en"));
+
+    if (englishVoice) {
+
+        speech.voice = englishVoice;
+        speech.lang = englishVoice.lang;
+
+    } else {
+
+        speech.lang = "en-US";
+    }
+
+    speech.rate = 0.9;
+    speech.pitch = 1;
+    speech.volume = 1;
+
+    speech.onerror = function (event) {
+
+        if (event.error === "interrupted" ||
+            event.error === "canceled") {
+
+            return;
+        }
+
+        console.error(
+            "Speech error:", event.error
+        );
+
+        status.textContent =
+            "Voice error: " + event.error +
+            ". Please try Read Aloud.";
+    };
+
+    window.speechSynthesis.speak(speech);
+}
+{
 
     if (!("speechSynthesis" in window)) {
         status.textContent =
