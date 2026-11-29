@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ReadForMe</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main>
+
+        <h1>ReadForMe</h1>
+
+        <p>Every word deserves to be heard.</p>
+
+        <button id="helpButton">
+            Audio Instructions
+        </button>
+
+<button id="cameraButton">
+    Open Camera
+</button>
+
+<video id="camera"
+       autoplay
+       playsinline
+       muted
+       aria-label="Live camera preview"
+       hidden>
+</video>
+
+<canvas id="canvas" hidden></canvas>
+
+<button id="captureButton" hidden>
+    Capture and Scan
+</button>
+
+<button id="closeCameraButton" hidden>
+    Close Camera
+</button>
+
+
+        <label for="imageInput">
+            Choose a document image
+        </label>
+
+        <input type="file"
+               id="imageInput"
+               accept="image/*">
+
+        <button id="scanButton"
+                aria-label="Scan document and extract text">
+            Scan Document
+        </button>
+
+        <p id="status" role="status" aria-live="polite"></p>
+
+        <h2>
+            <label for="output">Extracted Text</label>
+        </h2>
+
+        <textarea id="output"
+                  placeholder="Extracted text will appear here"></textarea>
+
+        <button id="readButton"
+                aria-label="Read extracted document aloud">
+            Read Aloud
+        </button>
+
+        <button id="stopButton">
+            Stop Reading
+        </button>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
