@@ -1,4 +1,8 @@
 
+// ==========================================
+// READFORME - COMPLETE JAVASCRIPT
+// ==========================================
+
 const imageInput = document.getElementById("imageInput");
 const scanButton = document.getElementById("scanButton");
 const output = document.getElementById("output");
@@ -9,8 +13,11 @@ const readButton = document.getElementById("readButton");
 const stopButton = document.getElementById("stopButton");
 
 
+// ==========================================
 // TEXT TO SPEECH
+// ==========================================
 
+let currentSpeech = null;
 
 function speak(text) {
 
@@ -61,48 +68,30 @@ function speak(text) {
             return;
         }
 
-        console.error(
-            "Speech error:", event.error
-        );
+        console.error("Speech error:", event.error);
 
-        status.textContent =
-            "Voice error: " + event.error +
+        status.textContent +=
+            " Voice error: " + event.error +
             ". Please try Read Aloud.";
     };
 
-    window.speechSynthesis.speak(speech);
-}
-{
-
-    if (!("speechSynthesis" in window)) {
-        status.textContent =
-            "Voice output is not supported in this browser.";
-        return;
-    }
-
-    window.speechSynthesis.cancel();
-
-    const speech = new SpeechSynthesisUtterance(text);
-
-    speech.lang = "en-IN";
-    speech.rate = 0.9;
-    speech.volume = 1;
-
-    speech.onerror = function () {
-        status.textContent = "Unable to play voice output.";
-    };
+    currentSpeech = speech;
 
     window.speechSynthesis.speak(speech);
 }
 
 
+// ==========================================
 // AUDIO INSTRUCTIONS
+// ==========================================
 
 helpButton.addEventListener("click", function () {
 
     speak(
         "Welcome to Read For Me. " +
-        "Choose a document image. " +
+        "Every word deserves to be heard. " +
+        "Activate Open Camera to capture a document. " +
+        "Or choose a document image from your device. " +
         "Activate Scan Document to extract the text. " +
         "Activate Read Aloud to listen to the document. " +
         "Activate Stop Reading to stop the voice."
@@ -111,7 +100,9 @@ helpButton.addEventListener("click", function () {
 });
 
 
+// ==========================================
 // IMAGE SELECTION
+// ==========================================
 
 imageInput.addEventListener("change", function () {
 
@@ -121,13 +112,14 @@ imageInput.addEventListener("change", function () {
 
         status.textContent =
             "Image selected. Activate Scan Document.";
-
     }
 
 });
 
 
-// OCR TEXT RECOGNITION
+// ==========================================
+// OCR IMAGE SCANNING
+// ==========================================
 
 scanButton.addEventListener("click", async function () {
 
@@ -135,16 +127,20 @@ scanButton.addEventListener("click", async function () {
 
     if (!image) {
 
-        status.textContent = "Please choose an image first.";
-        return;
+        status.textContent =
+            "Please choose an image first.";
 
+        return;
     }
 
     scanButton.disabled = true;
     imageInput.disabled = true;
+    cameraButton.disabled = true;
+
     output.value = "";
 
-    status.textContent = "Scanning your document.";
+    status.textContent =
+        "Scanning your document. Please wait.";
 
     try {
 
@@ -167,6 +163,7 @@ scanButton.addEventListener("click", async function () {
             status.textContent =
                 "Scan complete. Activate Read Aloud to listen.";
 
+            readButton.focus();
         }
 
     } catch (error) {
@@ -180,13 +177,15 @@ scanButton.addEventListener("click", async function () {
 
         scanButton.disabled = false;
         imageInput.disabled = false;
-
+        cameraButton.disabled = Boolean(stream);
     }
 
 });
 
 
-// READ ALOUD BUTTON
+// ==========================================
+// READ ALOUD
+// ==========================================
 
 readButton.addEventListener("click", function () {
 
@@ -194,22 +193,29 @@ readButton.addEventListener("click", function () {
 
     if (text === "") {
 
-        status.textContent = "No text available to read.";
-        speak("No text available to read.");
-        return;
+        status.textContent =
+            "No text available to read.";
 
+        speak("No text available to read.");
+
+        return;
     }
+
+    status.textContent = "Reading your document.";
 
     speak(text);
 
 });
 
 
-// STOP READING BUTTON
+// ==========================================
+// STOP READING
+// ==========================================
 
 stopButton.addEventListener("click", function () {
 
     if ("speechSynthesis" in window) {
+
         window.speechSynthesis.cancel();
     }
 
@@ -217,7 +223,10 @@ stopButton.addEventListener("click", function () {
 
 });
 
+
+// ==========================================
 // MOBILE CAMERA INTEGRATION
+// ==========================================
 
 const cameraButton =
     document.getElementById("cameraButton");
@@ -235,10 +244,13 @@ const closeCameraButton =
     document.getElementById("closeCameraButton");
 
 let stream = null;
+
 let cameraScanning = false;
 
 
+// ==========================================
 // OPEN CAMERA
+// ==========================================
 
 cameraButton.addEventListener("click", async function () {
 
@@ -246,83 +258,114 @@ cameraButton.addEventListener("click", async function () {
 
     try {
 
-       
-stream = await navigator.mediaDevices.getUserMedia({
-    video: {
-        facingMode: {
-            ideal: "environment"
-        },
-        width: {
-            ideal: 1920
-        },
-        height: {
-            ideal: 1080
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            throw new Error(
+                "Camera access is not supported."
+            );
         }
-    },
-    audio: false
-});
+
+        stream = await navigator.mediaDevices.getUserMedia({
+
+            video: {
+
+                facingMode: {
+                    ideal: "environment"
+                },
+
+                width: {
+                    ideal: 1920
+                },
+
+                height: {
+                    ideal: 1080
+                }
+
+            },
+
+            audio: false
+
+        });
 
         camera.srcObject = stream;
 
         camera.hidden = false;
+
+        await camera.play();
+
         captureButton.hidden = false;
         closeCameraButton.hidden = false;
 
+        scanButton.disabled = true;
+        imageInput.disabled = true;
+
         status.textContent =
             "Camera opened. Position your document.";
+
+        captureButton.focus();
 
         speak(
             "Camera opened. Position your phone above the document."
         );
 
-        captureButton.focus();
-
     } catch (error) {
 
-        status.textContent =
-            "Unable to access camera. Check camera permissions.";
+        closeCamera();
 
-        speak("Unable to access camera.");
+        status.textContent =
+            "Unable to access camera. " + error.message;
+
+        console.error("Camera error:", error);
 
         cameraButton.disabled = false;
-
-        console.error(error);
 
     }
 
 });
 
 
+// ==========================================
 // CLOSE CAMERA FUNCTION
+// ==========================================
 
 function closeCamera() {
 
     if (stream) {
 
         stream.getTracks().forEach(function (track) {
+
             track.stop();
+
         });
 
         stream = null;
-
     }
 
     camera.srcObject = null;
 
     camera.hidden = true;
+
     captureButton.hidden = true;
+
     closeCameraButton.hidden = true;
 
     cameraButton.disabled = false;
 
+    scanButton.disabled = false;
+
+    imageInput.disabled = false;
 }
 
 
-// CAPTURE AND SCAN
+// ==========================================
+// CAPTURE AND SCAN DOCUMENT
+// ==========================================
 
 captureButton.addEventListener("click", async function () {
 
     if (cameraScanning || !stream) {
+
         return;
     }
 
@@ -347,65 +390,71 @@ captureButton.addEventListener("click", async function () {
     try {
 
         canvas.width = camera.videoWidth;
+
         canvas.height = camera.videoHeight;
 
         const context = canvas.getContext("2d");
 
         context.drawImage(
+
             camera,
             0,
             0,
             canvas.width,
             canvas.height
+
         );
 
         closeCamera();
+
         cameraButton.disabled = true;
+        scanButton.disabled = true;
+        imageInput.disabled = true;
 
         status.textContent =
             "Image captured. Scanning document.";
 
         speak("Image captured. Scanning document.");
 
-        
-const processedImage = preprocessImage(canvas);
+        const processedImage =
+            preprocessImage(canvas);
 
-const result = await Tesseract.recognize(
-    processedImage,
-    "eng"
-);
+        const result = await Tesseract.recognize(
 
-const confidence = result.data.confidence;
+            processedImage,
+            "eng"
 
-console.log("OCR Confidence:", confidence);
+        );
 
+        const confidence = result.data.confidence;
+
+        console.log("OCR Confidence:", confidence);
 
         output.value = result.data.text.trim();
-
-if (output.value !== "" && confidence < 75) {
-
-    status.textContent =
-        "Text may be inaccurate. Please scan again.";
-
-    speak(
-        "Text recognition confidence is low. " +
-        "Please scan the document again."
-    );
-
-    cameraButton.disabled = false;
-    cameraButton.focus();
-
-    return;
-}
-
 
         if (output.value === "") {
 
             status.textContent =
                 "No text found. Please scan again.";
 
-            speak("No text found. Please scan again.");
+            speak(
+                "No text found. Please scan again."
+            );
 
+            cameraButton.disabled = false;
+            cameraButton.focus();
+
+        } else if (confidence < 75) {
+
+            status.textContent =
+                "Text may be inaccurate. Please scan again.";
+
+            speak(
+                "Text recognition confidence is low. " +
+                "Please scan the document again."
+            );
+
+            cameraButton.disabled = false;
             cameraButton.focus();
 
         } else {
@@ -423,12 +472,14 @@ if (output.value !== "" && confidence < 75) {
 
     } catch (error) {
 
+        closeCamera();
+
         status.textContent =
             "Scanning failed. Please try again.";
 
-        speak("Scanning failed.");
+        console.error("Scanning error:", error);
 
-        console.error(error);
+        cameraButton.focus();
 
     } finally {
 
@@ -445,7 +496,9 @@ if (output.value !== "" && confidence < 75) {
 });
 
 
+// ==========================================
 // CLOSE CAMERA BUTTON
+// ==========================================
 
 closeCameraButton.addEventListener("click", function () {
 
@@ -459,40 +512,58 @@ closeCameraButton.addEventListener("click", function () {
 
 });
 
+
+// ==========================================
 // IMAGE PREPROCESSING
+// ==========================================
 
 function preprocessImage(source) {
 
-    const processedCanvas = document.createElement("canvas");
+    const processedCanvas =
+        document.createElement("canvas");
 
-    const scale = Math.min(2, 2400 / Math.max(
-        source.width,
-        source.height
-    ));
+    const scale = Math.min(
 
-    processedCanvas.width = Math.round(source.width * scale);
-    processedCanvas.height = Math.round(source.height * scale);
+        2,
 
-    const ctx = processedCanvas.getContext("2d");
+        2400 / Math.max(
+            source.width,
+            source.height
+        )
 
-    ctx.filter = "grayscale(100%) contrast(140%)";
+    );
+
+    processedCanvas.width =
+        Math.round(source.width * scale);
+
+    processedCanvas.height =
+        Math.round(source.height * scale);
+
+    const ctx =
+        processedCanvas.getContext("2d");
+
+    ctx.filter =
+        "grayscale(100%) contrast(140%)";
 
     ctx.drawImage(
+
         source,
         0,
         0,
         processedCanvas.width,
         processedCanvas.height
+
     );
 
     return processedCanvas;
 }
 
+
+// ==========================================
 // INTERACTIVE NEURAL NETWORK BACKGROUND
+// ==========================================
 
 (() => {
-
-    // CREATE BACKGROUND CANVAS
 
     const neuralCanvas =
         document.createElement("canvas");
@@ -500,12 +571,14 @@ function preprocessImage(source) {
     neuralCanvas.id = "neuralCanvas";
 
     neuralCanvas.setAttribute(
-        "aria-hidden", "true"
+        "aria-hidden",
+        "true"
     );
 
     document.body.prepend(neuralCanvas);
 
-    const ctx = neuralCanvas.getContext("2d");
+    const ctx =
+        neuralCanvas.getContext("2d");
 
     if (!ctx) return;
 
@@ -517,8 +590,10 @@ function preprocessImage(source) {
     let animationId = null;
 
     let mouse = {
+
         x: null,
         y: null
+
     };
 
     const reducedMotion = window.matchMedia(
@@ -530,9 +605,11 @@ function preprocessImage(source) {
 
     function resizeCanvas() {
 
-        neuralCanvas.width = window.innerWidth;
+        neuralCanvas.width =
+            window.innerWidth;
 
-        neuralCanvas.height = window.innerHeight;
+        neuralCanvas.height =
+            window.innerHeight;
 
         createParticles();
 
@@ -551,11 +628,11 @@ function preprocessImage(source) {
 
         for (let i = 0; i < count; i++) {
 
-            const x = Math.random() *
-                      neuralCanvas.width;
+            const x =
+                Math.random() * neuralCanvas.width;
 
-            const y = Math.random() *
-                      neuralCanvas.height;
+            const y =
+                Math.random() * neuralCanvas.height;
 
             particles.push({
 
@@ -572,47 +649,60 @@ function preprocessImage(source) {
     }
 
 
-    // DETECT MOUSE AND TOUCH
+    // DETECT MOUSE AND MOBILE TOUCH
 
     function updatePointer(event) {
 
         mouse.x = event.clientX;
+
         mouse.y = event.clientY;
     }
+
 
     function resetPointer() {
 
         mouse.x = null;
+
         mouse.y = null;
     }
 
+
     window.addEventListener(
-        "pointermove", updatePointer
+        "pointermove",
+        updatePointer
     );
 
     window.addEventListener(
-        "pointerdown", updatePointer
+        "pointerdown",
+        updatePointer
     );
 
     window.addEventListener(
-        "pointerup", function (event) {
+        "pointerup",
+        function (event) {
 
             if (event.pointerType !== "mouse") {
+
                 resetPointer();
+
             }
+
         }
     );
 
     window.addEventListener(
-        "pointercancel", resetPointer
+        "pointercancel",
+        resetPointer
     );
 
     document.documentElement.addEventListener(
-        "pointerleave", resetPointer
+        "pointerleave",
+        resetPointer
     );
 
     window.addEventListener(
-        "blur", resetPointer
+        "blur",
+        resetPointer
     );
 
 
@@ -623,6 +713,7 @@ function preprocessImage(source) {
         for (const particle of particles) {
 
             let targetX = particle.baseX;
+
             let targetY = particle.baseY;
 
             if (mouse.x !== null &&
@@ -643,7 +734,9 @@ function preprocessImage(source) {
                         (1 - distance / 160) * 0.8;
 
                     targetX += dx * force;
+
                     targetY += dy * force;
+
                 }
             }
 
@@ -661,10 +754,12 @@ function preprocessImage(source) {
     function drawParticles() {
 
         ctx.clearRect(
+
             0,
             0,
             neuralCanvas.width,
             neuralCanvas.height
+
         );
 
         for (const particle of particles) {
@@ -672,11 +767,13 @@ function preprocessImage(source) {
             ctx.beginPath();
 
             ctx.arc(
+
                 particle.x,
                 particle.y,
                 particle.size,
                 0,
                 Math.PI * 2
+
             );
 
             ctx.fillStyle = "#65bfff";
@@ -693,6 +790,7 @@ function preprocessImage(source) {
         connectParticles();
 
         if (!reducedMotion.matches) {
+
             connectToPointer();
         }
     }
@@ -703,10 +801,12 @@ function preprocessImage(source) {
     function connectParticles() {
 
         for (let i = 0;
-             i < particles.length; i++) {
+             i < particles.length;
+             i++) {
 
             for (let j = i + 1;
-                 j < particles.length; j++) {
+                 j < particles.length;
+                 j++) {
 
                 const dx =
                     particles[i].x - particles[j].x;
@@ -725,13 +825,17 @@ function preprocessImage(source) {
                     ctx.beginPath();
 
                     ctx.moveTo(
+
                         particles[i].x,
                         particles[i].y
+
                     );
 
                     ctx.lineTo(
+
                         particles[j].x,
                         particles[j].y
+
                     );
 
                     ctx.strokeStyle =
@@ -740,13 +844,14 @@ function preprocessImage(source) {
                     ctx.lineWidth = 0.8;
 
                     ctx.stroke();
+
                 }
             }
         }
     }
 
 
-    // CONNECT PARTICLES TO FINGER OR MOUSE
+    // CONNECT PARTICLES TO MOUSE OR FINGER
 
     function connectToPointer() {
 
@@ -758,9 +863,11 @@ function preprocessImage(source) {
 
         for (const particle of particles) {
 
-            const dx = mouse.x - particle.x;
+            const dx =
+                mouse.x - particle.x;
 
-            const dy = mouse.y - particle.y;
+            const dy =
+                mouse.y - particle.y;
 
             const distance =
                 Math.sqrt(dx * dx + dy * dy);
@@ -772,11 +879,18 @@ function preprocessImage(source) {
 
                 ctx.beginPath();
 
-                ctx.moveTo(mouse.x, mouse.y);
+                ctx.moveTo(
+
+                    mouse.x,
+                    mouse.y
+
+                );
 
                 ctx.lineTo(
+
                     particle.x,
                     particle.y
+
                 );
 
                 ctx.strokeStyle =
@@ -785,6 +899,7 @@ function preprocessImage(source) {
                 ctx.lineWidth = 1;
 
                 ctx.stroke();
+
             }
         }
     }
@@ -821,7 +936,9 @@ function preprocessImage(source) {
             for (const particle of particles) {
 
                 particle.x = particle.baseX;
+
                 particle.y = particle.baseY;
+
             }
 
             drawParticles();
@@ -829,6 +946,7 @@ function preprocessImage(source) {
         } else {
 
             animate();
+
         }
     }
 
@@ -836,12 +954,28 @@ function preprocessImage(source) {
     // HANDLE SCREEN RESIZE
 
     window.addEventListener(
-        "resize", resizeCanvas
+
+        "resize",
+        resizeCanvas
+
     );
 
-    reducedMotion.addEventListener(
-        "change", updateAnimation
-    );
+    if (reducedMotion.addEventListener) {
+
+        reducedMotion.addEventListener(
+
+            "change",
+            updateAnimation
+
+        );
+
+    } else if (reducedMotion.addListener) {
+
+        reducedMotion.addListener(
+            updateAnimation
+        );
+
+    }
 
 
     // START BACKGROUND
